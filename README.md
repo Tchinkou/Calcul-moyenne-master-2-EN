@@ -12,16 +12,16 @@ Android 7.0 ou plus récent.
 ## Fonctions
 
 - Plusieurs utilisateurs, chacun avec ses semestres et ses modules
-- Coefficient et répartition examen / CA réglables pour chaque module
+- Coefficient et répartition examen / TD réglables pour chaque module
 - Moyenne recalculée à chaque note saisie
 - Sauvegarde et restauration dans un fichier
 
 ## Calcul
 
-- Note du module = % examen × note d'examen + % CA × note de CA
+- Note du module = % examen × note d'examen + % TD × note de TD
 - Moyenne = Σ(coef × note du module) / Σ coef
 
-Un module dont une note manque n'entre pas dans le calcul : la moyenne est alors indiquée comme provisoire.
+Une case vide compte comme un zéro.
 
 ## Modifier
 

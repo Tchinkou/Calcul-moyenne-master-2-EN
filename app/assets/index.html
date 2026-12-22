@@ -73,10 +73,11 @@ const MODELES = {
 };
 /* ---------- Calcul ---------- */
 const lireNombre = t => { t = String(t ?? "").trim().replace(",", "."); return /^\d+(\.\d*)?$|^\.\d+$/.test(t) ? Number(t) : NaN; };
-const lireNote = t => { const n = lireNombre(t); return n <= 20 ? n : NaN; };
+const lireNote = t => { if (String(t ?? "").trim() === "") return 0;   // case vide = 0
+  const n = lireNombre(t); return n <= 20 ? n : NaN; };
 const arrondi = x => Math.round((x + 1e-9) * 1e4) / 1e4;
 const fmt = x => x === null ? "–" : String(arrondi(x));
-function noteModule(m) {                       // null tant qu'une note nécessaire manque
+function noteModule(m) {                       // null si une note saisie est invalide
   let s = 0;
   if (m.pe > 0)   { const e = lireNote(m.exam); if (isNaN(e)) return null; s += m.pe * e; }
   if (m.pe < 100) { const c = lireNote(m.ca);   if (isNaN(c)) return null; s += (100 - m.pe) * c; }
@@ -173,15 +174,15 @@ function ecranSemestre() {
     moy.replaceChildren(fmt(m.val), h("small", {}, " / 20"));
     const complet = m.n === m.total && m.n > 0, ok = classe(m.val) === "ok";
     etat.className = "etat " + (complet ? classe(m.val) : "");
-    etat.textContent = !m.total ? "Ajoute un module pour commencer" : complet ? (ok ? "Semestre validé" : "Semestre non validé") : `Provisoire : ${m.n} module${m.n > 1 ? "s" : ""} complet${m.n > 1 ? "s" : ""} sur ${m.total}`;
+    etat.textContent = !m.total ? "Ajoute un module pour commencer" : complet ? (ok ? "Semestre validé" : "Semestre non validé") : "Corrige la note en rouge";
     regle.replaceChildren(h("i"), h("b"), ...s.modules.map(noteModule).filter(v => v !== null).map(v => h("s", { class: classe(v), style: `left:${v * 5}%` })),
       ...[0, 10, 20].map(n => h("span", { style: `left:${n * 5}%` }, String(n))));
   };
   const ligne = m => {
     const res = h("span", { class: "res" }), err = h("p", { class: "msg", role: "alert" }), inputs = [];
-    const champ = (cle, lib, p) => { const i = h("input", { value: m[cle], inputmode: "decimal", autocomplete: "off", maxlength: 7, placeholder: "–",
+    const champ = (cle, lib, p) => { const i = h("input", { value: m[cle], inputmode: "decimal", autocomplete: "off", maxlength: 7, placeholder: "0",
       oninput: () => { m[cle] = i.value.trim(); recalcul(); sauver(); } }); i.cle = cle; inputs.push(i);
-      return h("label", {}, `${lib} (${arrondi(p)} %)`, i); };
+      return h("label", {}, `${lib} ${arrondi(p)} %`, i); };
     majs.push(() => {
       const v = noteModule(m); res.textContent = fmt(v); res.className = "res " + classe(v);
       let faux = false; for (const i of inputs) { const f = m[i.cle] !== "" && isNaN(lireNote(m[i.cle])); i.classList.toggle("err", f); faux = faux || f; }
@@ -189,7 +190,7 @@ function ecranSemestre() {
     });
     return h("div", { class: "mod" }, h("div", { class: "tete" },
       h("button", { onclick: () => editModule(s, m), "aria-label": "Modifier " + m.nom }, h("span", { class: "nom" }, m.nom), h("span", { class: "sous" }, `Coef ${m.coef} · Modifier`)), res),
-      h("div", { class: "notes" }, m.pe > 0 ? champ("exam", "Examen", m.pe) : null, m.pe < 100 ? champ("ca", "CA", 100 - m.pe) : null), err);
+      h("div", { class: "notes" }, m.pe > 0 ? champ("exam", "Examen", m.pe) : null, m.pe < 100 ? champ("ca", "TD", 100 - m.pe) : null), err);
   };
   const vue = [h("header", {},
     h("div", { class: "barre" }, h("button", { class: "ico", "aria-label": "Retour", onclick: retour }, "←"), h("h1", {}, u.nom),
@@ -218,7 +219,7 @@ function editSem(s) {
 }
 function editModule(s, m) {
   dialogue(m ? "Modifier le module" : "Nouveau module", [{ id: "nom", label: "Nom", value: m && m.nom }, { id: "coef", label: "Coefficient", value: m ? m.coef : 2, num: 1 },
-    { id: "pe", label: "Part de l'examen en % (le reste est le CA)", value: m ? m.pe : 60, num: 1 }], m ? "Enregistrer" : "Ajouter", v => {
+    { id: "pe", label: "Part de l'examen en % (le reste est le TD)", value: m ? m.pe : 60, num: 1 }], m ? "Enregistrer" : "Ajouter", v => {
     const coef = lireNombre(v.coef), pe = lireNombre(v.pe);
     if (!v.nom) return "Écris le nom du module.";
     if (!(coef > 0)) return "Le coefficient doit être plus grand que 0.";

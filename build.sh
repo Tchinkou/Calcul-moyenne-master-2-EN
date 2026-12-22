@@ -4,7 +4,7 @@
 # Clé de signature : ma-moyenne.jks (à garder privée, jamais sur GitHub). Usage : CLE=/chemin/ma-moyenne.jks ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION_CODE=1; VERSION_NAME=1.0
+VERSION_CODE=2; VERSION_NAME=1.1
 CLE="${CLE:-ma-moyenne.jks}"; MDP="${MDP:-mamoyenne}"
 [ -f "$CLE" ] || { echo "Clé introuvable : $CLE"; exit 1; }
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
