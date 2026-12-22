@@ -1,0 +1,4 @@
+build/
+*.jks
+*.idsig
+ma-moyenne-sauvegarde*.json

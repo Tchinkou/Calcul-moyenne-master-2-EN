@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ma Moyenne</title>
+<style>
+:root{--encre:#1B2A4A;--texte:#1B2333;--gris:#5C6679;--trait:#D9DFE9;--fond:#F3F5F9;--carte:#fff;--vert:#0B7A53;--rouge:#C22F37;--vertc:#7FE0B5;--rougec:#FFA9A6}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.4 Roboto,system-ui,sans-serif;color:var(--texte);background:var(--fond);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #6C9BFF;outline-offset:2px}
+#app{max-width:640px;margin:auto}
+header{background:var(--encre);color:#fff;padding:12px 16px 20px}
+.barre{display:flex;align-items:center;gap:4px;min-height:48px}
+.barre h1{font-size:20px;font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
+.ico{width:44px;flex:none;font-size:22px;border-radius:50%}
+.onglets{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.onglets button{flex:none;padding:0 16px;border-radius:22px;border:1px solid #55658A;color:#DCE4F5}
+.onglets button[aria-pressed=true]{background:#fff;color:var(--encre);border-color:#fff;font-weight:600}
+.moy{font-size:60px;line-height:1.1;font-weight:700;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;margin-top:8px}
+.moy small{font-size:20px;font-weight:400;letter-spacing:0;color:#B4C0DA}
+.etat{font-weight:500}.etat.ok{color:var(--vertc)}.etat.non{color:var(--rougec)}
+.regle{position:relative;height:42px;margin:18px 6px 0}
+.regle i{position:absolute;top:10px;left:0;right:0;height:2px;background:#55658A}
+.regle b{position:absolute;top:0;width:2px;height:22px;background:#fff;left:50%;margin-left:-1px}
+.regle s{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--vertc);opacity:.85;transition:left .2s}
+.regle s.non{background:var(--rougec)}
+.regle span{position:absolute;top:23px;font-size:12px;color:#B4C0DA;transform:translateX(-50%)}
+main{padding:16px 16px 40px}
+.liste{background:var(--carte);border:1px solid var(--trait);border-radius:12px;overflow:hidden}
+.liste>*+*{border-top:1px solid var(--trait)}
+.mod{padding:8px 16px 16px}
+.tete{display:flex;align-items:center;gap:12px}
+.tete button{flex:1;min-width:0;text-align:left;padding:6px 0}
+.nom{display:block;font-weight:600;overflow-wrap:anywhere}
+.sous{display:block;font-size:14px;color:var(--gris)}
+.res{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gris)}
+.res.ok{color:var(--vert)}.res.non{color:var(--rouge)}
+.notes{display:flex;gap:12px;margin-top:4px}
+.notes label{flex:1;min-width:0}
+label{display:block;font-size:14px;color:var(--gris)}
+input,select{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;border:1px solid #AEB8C9;border-radius:8px;background:#fff;color:var(--texte);font-size:17px}
+input.err{border:2px solid var(--rouge)}
+.msg{color:var(--rouge);font-size:14px;margin-top:6px}.msg:empty{display:none}
+.user{display:block;width:100%;text-align:left;padding:14px 16px}
+.user .ligne{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:var(--gris);margin-top:2px}
+.user .ligne b{font-variant-numeric:tabular-nums}
+.ok{color:var(--vert)}.non{color:var(--rouge)}
+.btn{display:block;width:100%;min-height:50px;margin-top:16px;border-radius:10px;background:var(--encre);color:#fff;font-weight:600}
+.btn.sec{background:#fff;color:var(--encre);border:1px solid #AEB8C9}
+.btn.sup{background:none;color:var(--rouge)}
+.duo{display:flex;gap:12px}
+.vide{text-align:center;color:var(--gris);padding:32px 16px}
+dialog{border:0;padding:20px;width:calc(100% - 32px);max-width:440px;margin:auto;border-radius:16px;color:var(--texte)}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog h2{font-size:19px;margin-bottom:8px}
+dialog label{margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- Modèles proposés à la création d'un semestre : [nom, coef, % examen] ---------- */
+const MODELES = {
+  "Semestre 3 - Master 2 Énergétique": [
+    ["Cryogénie",2,60],["Moteurs à combustion interne approfondi",2,60],["Echangeurs de chaleur",2,60],
+    ["Mécanique de propulsion",3,60],["CFD et logiciels",2,0],["Optimisation",2,60],
+    ["TP Echangeurs de chaleur",1,0],["Recherche documentaire et conception de mémoire",1,100],["Reserve Engineering",2,60]]
+};
+/* ---------- Calcul ---------- */
+const lireNombre = t => { t = String(t ?? "").trim().replace(",", "."); return /^\d+(\.\d*)?$|^\.\d+$/.test(t) ? Number(t) : NaN; };
+const lireNote = t => { const n = lireNombre(t); return n <= 20 ? n : NaN; };
+const arrondi = x => Math.round((x + 1e-9) * 1e4) / 1e4;
+const fmt = x => x === null ? "–" : String(arrondi(x));
+function noteModule(m) {                       // null tant qu'une note nécessaire manque
+  let s = 0;
+  if (m.pe > 0)   { const e = lireNote(m.exam); if (isNaN(e)) return null; s += m.pe * e; }
+  if (m.pe < 100) { const c = lireNote(m.ca);   if (isNaN(c)) return null; s += (100 - m.pe) * c; }
+  return s / 100;
+}
+function moyenne(sem) {
+  let s = 0, k = 0, n = 0;
+  for (const m of sem.modules) { const v = noteModule(m); if (v !== null) { s += m.coef * v; k += m.coef; n++; } }
+  return { val: k ? s / k : null, n, total: sem.modules.length };
+}
+const classe = v => v === null ? "" : arrondi(v) >= 10 ? "ok" : "non";
+/* ---------- Stockage (téléphone, ou navigateur pour les essais) ---------- */
+const natif = window.Android;
+let D = { users: [] }, U = null, S = 0;
+function normaliser(d) {                       // contrôle une sauvegarde ; lève une erreur si invalide
+  if (!d || !Array.isArray(d.users)) throw 0;
+  const txt = (v, r) => String(v ?? r).slice(0, 120);
+  return { users: d.users.map(u => ({ nom: txt(u.nom, "Utilisateur"), sems: u.sems.map(s => ({ nom: txt(s.nom, "Semestre"),
+    modules: s.modules.map(m => {
+      const coef = Number(m.coef), pe = Number(m.pe);
+      if (!(coef > 0) || !(pe >= 0 && pe <= 100)) throw 0;
+      return { nom: txt(m.nom, "Module"), coef, pe, exam: txt(m.exam, ""), ca: txt(m.ca, "") };
+    }) })) })) };
+}
+function sauver() {
+  const t = JSON.stringify(D);
+  let ok = true;
+  try { if (natif) ok = natif.ecrire(t); else localStorage.setItem("notes", t); } catch (e) { ok = false; }
+  if (!ok) alerte("Enregistrement impossible", "Le stockage du téléphone est peut-être plein.");
+}
+/* ---------- Petits outils d'interface ---------- */
+function h(tag, a, ...enfants) {
+  const e = document.createElement(tag);
+  for (const k in a || {}) k.startsWith("on") ? e.addEventListener(k.slice(2), a[k]) : k === "class" ? e.className = a[k] : k === "value" ? e.value = a[k] : e.setAttribute(k, a[k]);
+  e.append(...enfants.filter(x => x !== null && x !== undefined)); return e;
+}
+/* champs : [{id,label,value,type?,options?}] ; valider(valeurs) renvoie un message d'erreur ou rien */
+function dialogue(titre, champs, ok, valider, supprimer) {
+  const err = h("p", { class: "msg", role: "alert" }), inp = {};
+  const form = h("form", { onsubmit: e => {
+    e.preventDefault(); const v = {}; for (const k in inp) v[k] = inp[k].value.trim();
+    const m = valider(v); if (m) err.textContent = m; else dlg.close();
+  } }, h("h2", {}, titre));
+  for (const c of champs) {
+    inp[c.id] = c.options ? h("select", {}, ...c.options.map(o => h("option", { value: o }, o)))
+      : h("input", { value: c.value ?? "", inputmode: c.num ? "decimal" : "text", autocomplete: "off", maxlength: 80 });
+    form.append(h("label", {}, c.label, inp[c.id]));
+  }
+  form.append(err, h("div", { class: "duo" },
+    h("button", { type: "button", class: "btn sec", onclick: () => dlg.close() }, "Annuler"),
+    h("button", { class: "btn" }, ok)));
+  if (supprimer) form.append(h("button", { type: "button", class: "btn sup", onclick: () => { dlg.close(); supprimer(); } }, "Supprimer"));
+  const dlg = h("dialog", { onclose: () => dlg.remove() }, form);
+  document.body.append(dlg); dlg.showModal();
+}
+function confirmer(titre, texte, bouton, faire) {
+  const dlg = h("dialog", { onclose: () => dlg.remove() }, h("h2", {}, titre), h("p", {}, texte),
+    h("div", { class: "duo" }, faire && h("button", { class: "btn sec", onclick: () => dlg.close() }, "Annuler"),
+      h("button", { class: "btn", onclick: () => { dlg.close(); if (faire) faire(); } }, bouton)));
+  document.body.append(dlg); dlg.showModal();
+}
+const alerte = (t, x) => confirmer(t, x, "OK");
+const maj = () => { sauver(); afficher(); };
+/* ---------- Écran : utilisateurs ---------- */
+function ecranUsers() {
+  return [h("header", {}, h("div", { class: "barre" }, h("h1", {}, "Ma Moyenne"))),
+  h("main", {},
+    D.users.length ? h("div", { class: "liste" }, ...D.users.map(u => h("button", { class: "user", onclick: () => { U = u; S = 0; afficher(); scrollTo(0, 0); } },
+      h("span", { class: "nom" }, u.nom),
+      ...u.sems.map(s => { const m = moyenne(s); return h("span", { class: "ligne" }, h("span", {}, s.nom), h("b", { class: classe(m.val) }, fmt(m.val))); }))))
+      : h("p", { class: "vide" }, "Ajoute un premier utilisateur pour commencer à saisir des notes."),
+    h("button", { class: "btn", onclick: ajoutUser }, "Ajouter un utilisateur"),
+    h("div", { class: "duo" },
+      D.users.length ? h("button", { class: "btn sec", onclick: exporter }, "Sauvegarder") : null,
+      h("button", { class: "btn sec", onclick: importer }, "Restaurer")))];
+}
+const champModele = { id: "modele", label: "Modules de départ", options: [...Object.keys(MODELES), "Aucun, je les ajoute moi-même"] };
+const creerSem = (nom, modele) => ({ nom, modules: (MODELES[modele] || []).map(([nom, coef, pe]) => ({ nom, coef, pe, exam: "", ca: "" })) });
+function ajoutUser() {
+  dialogue("Nouvel utilisateur", [{ id: "nom", label: "Nom" }, { id: "sem", label: "Premier semestre", value: "Semestre 3" }, champModele], "Ajouter", v => {
+    if (!v.nom) return "Écris un nom.";
+    if (!v.sem) return "Écris le nom du semestre.";
+    U = { nom: v.nom, sems: [creerSem(v.sem, v.modele)] }; S = 0; D.users.push(U); maj(); scrollTo(0, 0);
+  });
+}
+/* ---------- Écran : semestre ---------- */
+function ecranSemestre() {
+  const u = U; S = Math.max(0, Math.min(S, u.sems.length - 1));
+  const s = u.sems[S], moy = h("p", { class: "moy", "aria-live": "polite" }), etat = h("p", { class: "etat" }), regle = h("div", { class: "regle", "aria-hidden": "true" });
+  const majs = [];
+  const recalcul = () => {
+    majs.forEach(f => f()); if (!s) return;
+    const m = moyenne(s);
+    moy.replaceChildren(fmt(m.val), h("small", {}, " / 20"));
+    const complet = m.n === m.total && m.n > 0, ok = classe(m.val) === "ok";
+    etat.className = "etat " + (complet ? classe(m.val) : "");
+    etat.textContent = !m.total ? "Ajoute un module pour commencer" : complet ? (ok ? "Semestre validé" : "Semestre non validé") : `Provisoire : ${m.n} module${m.n > 1 ? "s" : ""} complet${m.n > 1 ? "s" : ""} sur ${m.total}`;
+    regle.replaceChildren(h("i"), h("b"), ...s.modules.map(noteModule).filter(v => v !== null).map(v => h("s", { class: classe(v), style: `left:${v * 5}%` })),
+      ...[0, 10, 20].map(n => h("span", { style: `left:${n * 5}%` }, String(n))));
+  };
+  const ligne = m => {
+    const res = h("span", { class: "res" }), err = h("p", { class: "msg", role: "alert" }), inputs = [];
+    const champ = (cle, lib, p) => { const i = h("input", { value: m[cle], inputmode: "decimal", autocomplete: "off", maxlength: 7, placeholder: "–",
+      oninput: () => { m[cle] = i.value.trim(); recalcul(); sauver(); } }); i.cle = cle; inputs.push(i);
+      return h("label", {}, `${lib} (${arrondi(p)} %)`, i); };
+    majs.push(() => {
+      const v = noteModule(m); res.textContent = fmt(v); res.className = "res " + classe(v);
+      let faux = false; for (const i of inputs) { const f = m[i.cle] !== "" && isNaN(lireNote(m[i.cle])); i.classList.toggle("err", f); faux = faux || f; }
+      err.textContent = faux ? "La note doit être entre 0 et 20." : "";
+    });
+    return h("div", { class: "mod" }, h("div", { class: "tete" },
+      h("button", { onclick: () => editModule(s, m), "aria-label": "Modifier " + m.nom }, h("span", { class: "nom" }, m.nom), h("span", { class: "sous" }, `Coef ${m.coef} · Modifier`)), res),
+      h("div", { class: "notes" }, m.pe > 0 ? champ("exam", "Examen", m.pe) : null, m.pe < 100 ? champ("ca", "CA", 100 - m.pe) : null), err);
+  };
+  const vue = [h("header", {},
+    h("div", { class: "barre" }, h("button", { class: "ico", "aria-label": "Retour", onclick: retour }, "←"), h("h1", {}, u.nom),
+      h("button", { onclick: editUser, style: "padding:0 8px" }, "Modifier")),
+    h("div", { class: "onglets" }, ...u.sems.map((x, i) => h("button", { "aria-pressed": String(i === S), onclick: () => { S = i; afficher(); } }, x.nom)),
+      h("button", { onclick: ajoutSem }, "+ Semestre")),
+    s && moy, s && etat, s && regle),
+  h("main", {},
+    s ? (s.modules.length ? h("div", { class: "liste" }, ...s.modules.map(ligne)) : h("p", { class: "vide" }, "Ce semestre n'a pas encore de module.")) : h("p", { class: "vide" }, "Ajoute un semestre pour saisir des notes."),
+    s && h("button", { class: "btn", onclick: () => editModule(s) }, "Ajouter un module"),
+    s && h("button", { class: "btn sec", onclick: () => editSem(s) }, "Modifier ce semestre"))];
+  recalcul(); return vue;
+}
+function editUser() {
+  const u = U;
+  dialogue("Modifier l'utilisateur", [{ id: "nom", label: "Nom", value: u.nom }], "Enregistrer", v => { if (!v.nom) return "Écris un nom."; u.nom = v.nom; maj(); },
+    () => confirmer(`Supprimer ${u.nom} ?`, "Ses semestres et ses notes seront effacés définitivement.", "Supprimer", () => { D.users = D.users.filter(x => x !== u); U = null; maj(); }));
+}
+function ajoutSem() {
+  dialogue("Nouveau semestre", [{ id: "nom", label: "Nom", value: "Semestre " + (U.sems.length ? 4 : 3) }, { ...champModele, options: [...champModele.options].reverse() }], "Ajouter", v => {
+    if (!v.nom) return "Écris le nom du semestre."; U.sems.push(creerSem(v.nom, v.modele)); S = U.sems.length - 1; maj(); });
+}
+function editSem(s) {
+  dialogue("Modifier le semestre", [{ id: "nom", label: "Nom", value: s.nom }], "Enregistrer", v => { if (!v.nom) return "Écris le nom du semestre."; s.nom = v.nom; maj(); },
+    () => confirmer(`Supprimer ${s.nom} ?`, "Ses modules et ses notes seront effacés définitivement.", "Supprimer", () => { U.sems = U.sems.filter(x => x !== s); maj(); }));
+}
+function editModule(s, m) {
+  dialogue(m ? "Modifier le module" : "Nouveau module", [{ id: "nom", label: "Nom", value: m && m.nom }, { id: "coef", label: "Coefficient", value: m ? m.coef : 2, num: 1 },
+    { id: "pe", label: "Part de l'examen en % (le reste est le CA)", value: m ? m.pe : 60, num: 1 }], m ? "Enregistrer" : "Ajouter", v => {
+    const coef = lireNombre(v.coef), pe = lireNombre(v.pe);
+    if (!v.nom) return "Écris le nom du module.";
+    if (!(coef > 0)) return "Le coefficient doit être plus grand que 0.";
+    if (!(pe <= 100)) return "La part de l'examen doit être entre 0 et 100.";
+    if (m) Object.assign(m, { nom: v.nom, coef, pe }); else s.modules.push({ nom: v.nom, coef, pe, exam: "", ca: "" });
+    maj();
+  }, m && (() => confirmer(`Supprimer ${m.nom} ?`, "Ses notes seront effacées définitivement.", "Supprimer", () => { s.modules = s.modules.filter(x => x !== m); maj(); })));
+}
+/* ---------- Sauvegarde dans un fichier ---------- */
+function exporter() {
+  const t = JSON.stringify(D, null, 1), nom = "ma-moyenne-sauvegarde.json";
+  if (natif) natif.exporter(t, nom);
+  else h("a", { href: URL.createObjectURL(new Blob([t])), download: nom }).click();
+}
+function importer() {
+  if (natif) return natif.importer();
+  const i = h("input", { type: "file", onchange: async () => restaurer(await i.files[0].text()) }); i.click();
+}
+function restaurer(t) {
+  let d; try { d = normaliser(JSON.parse(t)); } catch (e) { return alerte("Fichier non reconnu", "Choisis un fichier créé avec le bouton Sauvegarder."); }
+  const go = () => { D = d; U = null; maj(); };
+  D.users.length ? confirmer("Remplacer les données ?", `Les utilisateurs actuels seront remplacés par ceux du fichier (${d.users.length}).`, "Remplacer", go) : go();
+}
+/* ---------- Navigation ---------- */
+function retour() {                            // appelé aussi par le bouton Retour d'Android
+  const dlg = [...document.querySelectorAll("dialog[open]")].pop();
+  if (dlg) { dlg.close(); return true; }
+  if (U) { U = null; afficher(); return true; }
+  return false;
+}
+function afficher() { document.getElementById("app").replaceChildren(...(U ? ecranSemestre() : ecranUsers())); }
+try { const t = natif ? natif.lire() : localStorage.getItem("notes"); if (t) D = normaliser(JSON.parse(t)); }
+catch (e) { alerte("Données illisibles", "Les notes enregistrées n'ont pas pu être lues. Restaure une sauvegarde si tu en as une."); }
+afficher();
+</script>
+</body>
+</html>
